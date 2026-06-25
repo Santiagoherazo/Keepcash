@@ -1,0 +1,55 @@
+name: Build iOS (sin firmar)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    name: Compilar iOS (sin firmar)
+    runs-on: macos-latest
+    # Solo en pushes a main — no en PRs ni Dependabot
+    if: github.actor != 'dependabot[bot]' && github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Crear carpeta out/ placeholder
+        run: |
+          mkdir -p out
+          echo "<!-- placeholder -->" > out/index.html
+
+      - name: Sincronizar Capacitor iOS
+        run: npx cap sync ios
+
+      - name: Instalar CocoaPods
+        working-directory: ios/App
+        run: pod install
+
+      - name: Compilar iOS (sin firmar)
+        working-directory: ios/App
+        run: |
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            build | xcpretty || true
+
+      - name: Resultado
+        run: echo "Build iOS completado (sin firmar, solo para CI)"

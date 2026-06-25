@@ -1,0 +1,94 @@
+# ============================================================
+# KEEPCASH — .gitignore
+# Verificado corriendo realmente: npm install, next build,
+# npx cap sync android, npx cap sync ios, e intento de build de
+# Gradle (este último confirmó las rutas, aunque no pudo completar
+# la descarga del SDK de Android por restricciones de red del
+# entorno donde se preparó este repo).
+# ============================================================
+
+# ===== Node / npm =====
+node_modules/
+.pnp
+.pnp.js
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# ===== Next.js =====
+.next/
+out/
+build/
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+
+# ===== Env (nunca subir claves reales) =====
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# ===== Android / Capacitor =====
+# Versionamos android/ (incluye el widget nativo KeepCashWidget),
+# pero excluimos todo lo generado por el build, caches locales y secretos.
+android/.gradle/
+android/.idea/
+android/local.properties
+android/app/build/
+android/app/release/
+android/build/
+android/captures/
+android/.cxx/
+android/.externalNativeBuild/
+android/.kotlin/
+android/capacitor-cordova-android-plugins/build/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+*.iml
+*.hprof
+output-metadata.json
+*.apk
+*.aab
+*.aar
+*.ap_
+*.dex
+*.class
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# ===== iOS / Capacitor =====
+# Versionamos ios/ (proyecto Xcode generado) y Podfile.lock
+# (asegura builds reproducibles), pero excluimos pods instalados,
+# builds y secretos de firma.
+ios/App/Pods/
+ios/App/build/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/App/DerivedData/
+ios/.idea/
+*.ipa
+*.xcarchive
+*.p12
+*.mobileprovision
+*.xcuserstate
+**/xcuserdata/
+
+# ===== Misc / OS / editores =====
+.DS_Store
+Thumbs.db
+*.pem
+*.swp
+*.swo
+.idea/
+*.iws
+*.ipr

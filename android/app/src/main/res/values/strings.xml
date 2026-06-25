@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">KeepCash</string>
+    <string name="title_activity_main">KeepCash</string>
+    <string name="package_name">com.keepcash.app</string>
+    <string name="custom_url_scheme">com.keepcash.app</string>
+    <string name="widget_description">Muestra tu balance, ingresos y egresos del mes</string>
+</resources>
