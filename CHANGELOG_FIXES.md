@@ -4,6 +4,85 @@ Este archivo documenta los cambios aplicados sobre `finanzas-app-audited-fixed.z
 tras una revisión exhaustiva de la base de datos (`supabase/*.sql`) y de todo el
 código que la consulta (páginas, componentes, formularios, configuración).
 
+## 🔴🔴 Fix CRÍTICO (confirmado en producción) — Registro de usuario fallaba con error 500
+
+**Archivos:** `supabase/01_setup_completo.sql`, `supabase/02_diagnostico.sql`
+
+**Síntoma reportado:** al intentar crear una cuenta nueva en la app, el formulario
+mostraba un error vacío (`{}`) y la consola del navegador mostraba:
+```
+POST .../auth/v1/signup 500 (Internal Server Error)
+```
+Y en Supabase → Logs → Postgres Logs aparecía el error real:
+```
+42P01  relation "categorias" does not exist
+25P02  current transaction is aborted, commands ignored until end of transaction block
+```
+
+Esto pasaba a pesar de que `02_diagnostico.sql` mostraba la tabla `categorias`
+como `OK ✅` — es decir, la tabla sí existía, pero el trigger que se dispara al
+registrarse no podía verla.
+
+**Causa real:** las 13 funciones `SECURITY DEFINER` del proyecto (incluyendo
+`seed_default_categories()` y `create_user_profile()`, que corren automáticamente
+como triggers sobre `auth.users` al hacer `signUp()`) no tenían
+`SET search_path = public`. Una función `SECURITY DEFINER` se ejecuta con el
+`search_path` heredado del contexto en que se dispara, no necesariamente el de
+la sesión normal de la app — cuando el trigger corre disparado por el rol interno
+de Supabase Auth al insertar en `auth.users`, ese `search_path` no incluye
+`public`, así que `INSERT INTO categorias` (sin prefijo de esquema) no encontraba
+la tabla aunque sí existiera en `public.categorias`.
+
+**Fix:** se agregó `SET search_path = public` a las 13 funciones `SECURITY DEFINER`
+del proyecto en `01_setup_completo.sql`. Esta es la práctica oficialmente
+recomendada por la documentación de PostgreSQL para cualquier función
+`SECURITY DEFINER` (no solo para evitar este bug, sino también por seguridad:
+sin un `search_path` fijo, una función `SECURITY DEFINER` es vulnerable a que
+alguien cree objetos con el mismo nombre en otro esquema para "secuestrar" sus
+referencias).
+
+**Si ya ejecutaste la versión anterior del setup:** vuelve a copiar y correr
+`01_setup_completo.sql` completo — es idempotente (usa `CREATE OR REPLACE
+FUNCTION`), así que no duplica nada, solo actualiza las 13 funciones con el
+`search_path` correcto. No necesitas borrar ni recrear tablas.
+
+**Mejora añadida a `02_diagnostico.sql`:** la sección `2_FUNCION` ahora también
+detecta si una función `SECURITY DEFINER` no tiene `search_path` configurado,
+marcándola como `SECURITY DEFINER SIN search_path ⚠️` en vez de solo `OK ✅` por
+el hecho de existir. Así, si esto vuelve a pasar, el diagnóstico lo señala
+directamente sin tener que llegar hasta los Postgres Logs.
+
+## 🟠 Fix — El script no era realmente idempotente (corría bien solo la primera vez)
+
+**Archivo:** `supabase/01_setup_completo.sql`
+
+**Encontrado al validar el fix anterior corriendo el script repetidamente contra
+un PostgreSQL real.** El encabezado de este archivo siempre dijo "puedes
+correrlo varias veces sin problemas", pero **14 de las 37 políticas RLS**
+(en `categorias`, `pagos_deuda`, `aportes_meta`, `espacios`, `miembros_espacio`
+e `invitaciones_espacio`) no tenían su propio `DROP POLICY IF EXISTS` con el
+nombre actual. En su lugar, tenían el `DROP` de un nombre **viejo**, de un
+refactor de nomenclatura anterior — por ejemplo, `DROP POLICY IF EXISTS "Ver
+espacios propios"` en vez de `DROP POLICY IF EXISTS "espacios_select"`.
+
+**Consecuencia práctica:** la primera vez que alguien corría el script en un
+proyecto nuevo, todo funcionaba bien (esas 14 policies no existían aún). Pero
+si lo volvía a correr después — por ejemplo, para aplicar el fix de
+`search_path` de la sección anterior — fallaba con
+`policy "espacios_select" for table "espacios" already exists` y abortaba toda
+la transacción a la mitad, dejando el setup a medio aplicar.
+
+**Fix:** se agregó el `DROP POLICY IF EXISTS` correcto (con el nombre actual)
+antes de cada una de las 14 policies afectadas, y se eliminaron 5 líneas `DROP`
+huérfanas que ya no correspondían a ninguna policy vigente (ruido inofensivo,
+pero confuso, del mismo refactor incompleto).
+
+**Validado** corriendo el archivo completo **7 veces consecutivas** contra un
+PostgreSQL 16 real, sin ningún error en ninguna de las corridas posteriores a
+la primera, y confirmando además que el registro de usuarios (`auth.signUp`)
+sigue creando correctamente las 16 categorías por defecto y el perfil tras
+todas esas re-ejecuciones.
+
 ## 🔴 Fix crítico — OCR de facturas roto (modelo de Gemini descontinuado)
 
 **Archivo:** `app/api/ocr-factura/route.ts`

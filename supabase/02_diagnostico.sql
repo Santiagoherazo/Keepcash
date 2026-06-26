@@ -56,7 +56,14 @@ reporte_funciones AS (
   SELECT
     '2_FUNCION' AS seccion,
     fe.nombre   AS objeto,
-    CASE WHEN p.proname IS NULL THEN 'FALTA ❌' ELSE 'OK ✅' END AS estado,
+    CASE
+      WHEN p.proname IS NULL THEN 'FALTA ❌'
+      WHEN p.prosecdef AND NOT EXISTS (
+             SELECT 1 FROM unnest(COALESCE(p.proconfig, '{}'::text[])) cfg
+             WHERE cfg LIKE 'search_path=%'
+           ) THEN 'SECURITY DEFINER SIN search_path ⚠️'
+      ELSE 'OK ✅'
+    END AS estado,
     COALESCE(pg_get_function_identity_arguments(p.oid), '') AS detalle
   FROM funciones_esperadas fe
   LEFT JOIN pg_proc p ON p.proname = fe.nombre
@@ -154,11 +161,11 @@ reporte_completo AS (
 reporte_resumen AS (
   SELECT
     '0_RESUMEN' AS seccion,
-    'Total de problemas encontrados (FALTA o SIN RLS)' AS objeto,
+    'Total de problemas encontrados (FALTA / SIN RLS / SIN search_path)' AS objeto,
     CASE WHEN count(*) = 0 THEN 'OK ✅ — nada falta' ELSE count(*)::text || ' problema(s) ❌' END AS estado,
-    'Revisa las filas con FALTA o SIN RLS en las secciones 1, 2, 3, 4, 5 o 7' AS detalle
+    'Revisa las filas con FALTA, SIN RLS o SIN search_path en las secciones 1, 2, 3, 4, 5 o 7' AS detalle
   FROM reporte_completo
-  WHERE estado LIKE 'FALTA%' OR estado LIKE 'EXISTE PERO SIN RLS%'
+  WHERE estado LIKE 'FALTA%' OR estado LIKE 'EXISTE PERO SIN RLS%' OR estado LIKE 'SECURITY DEFINER SIN search_path%'
 )
 SELECT seccion, objeto, estado, detalle FROM reporte_resumen
 UNION ALL

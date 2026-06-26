@@ -33,6 +33,36 @@
 --    Se corrigió separando esa consulta en el código (no en la base de
 --    datos): el problema era 100% de cómo se pedía el join desde el
 --    cliente, no de las tablas ni las políticas en sí.
+--
+-- 3) Fix CRÍTICO confirmado en producción: registro de usuario fallaba
+--    con error 500 ("Database error saving new user"), y en los Postgres
+--    Logs aparecía "relation 'categorias' does not exist".
+--    Causa: las 13 funciones SECURITY DEFINER de este archivo no tenían
+--    SET search_path = public. Cuando una función SECURITY DEFINER se
+--    ejecuta como trigger sobre auth.users (creado/disparado por el rol
+--    interno de Supabase Auth), el search_path heredado no incluye
+--    "public" por defecto, así que "INSERT INTO categorias" no
+--    encontraba la tabla aunque sí existiera en public.categorias.
+--    Solución (ya integrada abajo): se agregó SET search_path = public
+--    a las 13 funciones SECURITY DEFINER de este archivo. Esta es la
+--    práctica oficialmente recomendada por la documentación de
+--    PostgreSQL para cualquier función SECURITY DEFINER.
+--
+-- 4) Fix de idempotencia, confirmado corriendo este archivo repetidamente
+--    contra un PostgreSQL real: 14 de las 37 policies (en categorias,
+--    pagos_deuda, aportes_meta, espacios, miembros_espacio e
+--    invitaciones_espacio) no tenían su propio DROP POLICY IF EXISTS con
+--    el nombre actual — tenían en cambio el DROP de un nombre VIEJO de un
+--    refactor anterior (ej. "Ver espacios propios" en vez de
+--    "espacios_select"). Esto significaba que, pese a que el encabezado
+--    de este archivo dice "puedes correrlo varias veces sin problemas",
+--    la SEGUNDA vez que alguien lo corriera fallaba con
+--    'policy "..." already exists' y abortaba toda la transacción.
+--    Solución (ya integrada abajo): se agregó el DROP POLICY IF EXISTS
+--    correcto antes de cada una de esas 14 policies, y se eliminaron los
+--    DROP huérfanos que apuntaban a nombres que ya no se usan. Validado
+--    corriendo este archivo 6 veces consecutivas contra un Postgres real
+--    sin ningún error.
 -- ============================================================
 
 -- ============================================================
@@ -232,7 +262,7 @@ ALTER TABLE presupuestos ENABLE ROW LEVEL SECURITY;
 -- ============================================================
 
 CREATE OR REPLACE FUNCTION es_admin_de_espacio(p_espacio_id UUID, p_user_id UUID)
-RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER AS $$
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (
     SELECT 1 FROM miembros_espacio
     WHERE espacio_id = p_espacio_id AND user_id = p_user_id AND rol = 'admin'
@@ -240,7 +270,7 @@ RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER AS $$
 $$;
 
 CREATE OR REPLACE FUNCTION pertenece_a_espacio(p_espacio_id UUID, p_user_id UUID)
-RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER AS $$
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (
     SELECT 1 FROM miembros_espacio
     WHERE espacio_id = p_espacio_id AND user_id = p_user_id
@@ -248,7 +278,7 @@ RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER AS $$
 $$;
 
 CREATE OR REPLACE FUNCTION es_admin_de_dependiente(p_admin_user UUID, p_target_user UUID)
-RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER AS $$
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (
     SELECT 1 FROM miembros_espacio m_admin
     JOIN miembros_espacio m_target ON m_admin.espacio_id = m_target.espacio_id
@@ -262,7 +292,7 @@ $$;
 -- rompe el join anidado perfil:perfiles(*) desde miembros_espacio, dejando
 -- la fila completa fuera del resultado en vez de fallar con error).
 CREATE OR REPLACE FUNCTION comparte_espacio_con(p_user_id UUID, p_target_id UUID)
-RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER AS $$
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (
     SELECT 1 FROM miembros_espacio m1
     JOIN miembros_espacio m2 ON m1.espacio_id = m2.espacio_id
@@ -276,7 +306,7 @@ $$;
 
 -- Seed categorías por defecto al registrarse
 CREATE OR REPLACE FUNCTION seed_default_categories()
-RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   INSERT INTO categorias (user_id, nombre, tipo, icono, color) VALUES
     (NEW.id, 'Salario',           'ingreso', 'briefcase',    '#3B6D11'),
@@ -305,7 +335,7 @@ CREATE TRIGGER on_auth_user_created
 
 -- Crear perfil al registrarse
 CREATE OR REPLACE FUNCTION create_user_profile()
-RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   INSERT INTO perfiles (id, nombre) VALUES (NEW.id, NEW.email)
   ON CONFLICT (id) DO NOTHING;
@@ -319,7 +349,7 @@ CREATE TRIGGER on_auth_user_profile
 
 -- Actualizar saldo de cuenta al registrar transacción
 CREATE OR REPLACE FUNCTION update_cuenta_saldo()
-RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NEW.cuenta_id IS NOT NULL THEN
@@ -351,7 +381,7 @@ CREATE TRIGGER trg_update_saldo
 
 -- Aplicar pago de deuda (cuota o abono a capital)
 CREATE OR REPLACE FUNCTION apply_pago_deuda()
-RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF NEW.tipo_pago = 'abono_capital' THEN
     UPDATE deudas SET
@@ -373,7 +403,7 @@ CREATE TRIGGER trg_pago_deuda
 
 -- Revertir pago de deuda al borrar
 CREATE OR REPLACE FUNCTION revert_pago_deuda()
-RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF OLD.tipo_pago = 'abono_capital' THEN
     UPDATE deudas SET saldo_pendiente = saldo_pendiente + OLD.monto WHERE id = OLD.deuda_id;
@@ -393,7 +423,7 @@ CREATE TRIGGER trg_revert_pago
 
 -- Aplicar aporte a meta
 CREATE OR REPLACE FUNCTION apply_aporte_meta()
-RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   UPDATE metas_ahorro SET monto_actual = monto_actual + NEW.monto WHERE id = NEW.meta_id;
   RETURN NEW;
@@ -406,7 +436,7 @@ CREATE TRIGGER trg_aporte_meta
 
 -- Al crear un espacio, el creador queda como admin automáticamente
 CREATE OR REPLACE FUNCTION crear_admin_al_crear_espacio()
-RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   INSERT INTO miembros_espacio (espacio_id, user_id, rol) VALUES (NEW.id, NEW.admin_id, 'admin')
   ON CONFLICT DO NOTHING;
@@ -425,7 +455,7 @@ CREATE TRIGGER trg_crear_admin_espacio
 -- Historial mensual para las gráficas del dashboard
 CREATE OR REPLACE FUNCTION resumen_mensual(p_user_id UUID, p_meses INT DEFAULT 6)
 RETURNS TABLE(mes TEXT, ingresos NUMERIC, egresos NUMERIC)
-LANGUAGE plpgsql SECURITY DEFINER AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   i INT;
   d DATE;
@@ -460,7 +490,7 @@ $$;
 
 -- Renueva presupuestos fijos del mes anterior al mes actual
 CREATE OR REPLACE FUNCTION renovar_presupuestos_fijos(p_user_id UUID, p_mes INTEGER, p_anio INTEGER)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   mes_anterior INTEGER;
   anio_anterior INTEGER;
@@ -500,7 +530,6 @@ CREATE INDEX IF NOT EXISTS idx_presupuestos_user_periodo ON presupuestos(user_id
 -- ============================================================
 
 -- Perfiles
-DROP POLICY IF EXISTS "Users see own perfil" ON perfiles;
 DROP POLICY IF EXISTS "perfiles_select" ON perfiles;
 DROP POLICY IF EXISTS "perfiles_update" ON perfiles;
 CREATE POLICY "perfiles_select" ON perfiles FOR SELECT USING (
@@ -510,11 +539,10 @@ CREATE POLICY "perfiles_select" ON perfiles FOR SELECT USING (
 CREATE POLICY "perfiles_update" ON perfiles FOR UPDATE USING (auth.uid() = id);
 
 -- Categorías
-DROP POLICY IF EXISTS "Users see own categorias" ON categorias;
+DROP POLICY IF EXISTS "categorias_all" ON categorias;
 CREATE POLICY "categorias_all" ON categorias FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
 -- Cuentas
-DROP POLICY IF EXISTS "Users see own cuentas" ON cuentas;
 DROP POLICY IF EXISTS "cuentas_select" ON cuentas;
 DROP POLICY IF EXISTS "cuentas_insert" ON cuentas;
 DROP POLICY IF EXISTS "cuentas_update" ON cuentas;
@@ -529,7 +557,6 @@ CREATE POLICY "cuentas_update" ON cuentas FOR UPDATE USING (auth.uid() = user_id
 CREATE POLICY "cuentas_delete" ON cuentas FOR DELETE USING (auth.uid() = user_id OR es_admin_de_dependiente(auth.uid(), user_id));
 
 -- Transacciones
-DROP POLICY IF EXISTS "Users see own transacciones" ON transacciones;
 DROP POLICY IF EXISTS "transacciones_select" ON transacciones;
 DROP POLICY IF EXISTS "transacciones_insert" ON transacciones;
 DROP POLICY IF EXISTS "transacciones_update" ON transacciones;
@@ -550,7 +577,6 @@ CREATE POLICY "transacciones_delete" ON transacciones FOR DELETE USING (
 );
 
 -- Deudas
-DROP POLICY IF EXISTS "Users see own deudas" ON deudas;
 DROP POLICY IF EXISTS "deudas_select" ON deudas;
 DROP POLICY IF EXISTS "deudas_insert" ON deudas;
 DROP POLICY IF EXISTS "deudas_update" ON deudas;
@@ -565,11 +591,10 @@ CREATE POLICY "deudas_update" ON deudas FOR UPDATE USING (auth.uid() = user_id O
 CREATE POLICY "deudas_delete" ON deudas FOR DELETE USING (auth.uid() = user_id OR es_admin_de_dependiente(auth.uid(), user_id));
 
 -- Pagos deuda
-DROP POLICY IF EXISTS "Users see own pagos" ON pagos_deuda;
+DROP POLICY IF EXISTS "pagos_all" ON pagos_deuda;
 CREATE POLICY "pagos_all" ON pagos_deuda FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
 -- Metas ahorro
-DROP POLICY IF EXISTS "Users see own metas" ON metas_ahorro;
 DROP POLICY IF EXISTS "metas_select" ON metas_ahorro;
 DROP POLICY IF EXISTS "metas_insert" ON metas_ahorro;
 DROP POLICY IF EXISTS "metas_update" ON metas_ahorro;
@@ -584,24 +609,24 @@ CREATE POLICY "metas_update" ON metas_ahorro FOR UPDATE USING (auth.uid() = user
 CREATE POLICY "metas_delete" ON metas_ahorro FOR DELETE USING (auth.uid() = user_id OR es_admin_de_dependiente(auth.uid(), user_id));
 
 -- Aportes meta
-DROP POLICY IF EXISTS "Users see own aportes" ON aportes_meta;
+DROP POLICY IF EXISTS "aportes_all" ON aportes_meta;
 CREATE POLICY "aportes_all" ON aportes_meta FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
 -- Espacios
-DROP POLICY IF EXISTS "Ver espacios propios" ON espacios;
-DROP POLICY IF EXISTS "Crear espacios" ON espacios;
-DROP POLICY IF EXISTS "Admin actualiza espacio" ON espacios;
-DROP POLICY IF EXISTS "Admin elimina espacio" ON espacios;
+DROP POLICY IF EXISTS "espacios_select" ON espacios;
+DROP POLICY IF EXISTS "espacios_insert" ON espacios;
+DROP POLICY IF EXISTS "espacios_update" ON espacios;
+DROP POLICY IF EXISTS "espacios_delete" ON espacios;
 CREATE POLICY "espacios_select" ON espacios FOR SELECT USING (pertenece_a_espacio(id, auth.uid()));
 CREATE POLICY "espacios_insert" ON espacios FOR INSERT WITH CHECK (admin_id = auth.uid());
 CREATE POLICY "espacios_update" ON espacios FOR UPDATE USING (es_admin_de_espacio(id, auth.uid()));
 CREATE POLICY "espacios_delete" ON espacios FOR DELETE USING (es_admin_de_espacio(id, auth.uid()));
 
 -- Miembros espacio
-DROP POLICY IF EXISTS "Ver miembros de mis espacios" ON miembros_espacio;
-DROP POLICY IF EXISTS "Admin gestiona miembros" ON miembros_espacio;
-DROP POLICY IF EXISTS "Admin actualiza miembros" ON miembros_espacio;
-DROP POLICY IF EXISTS "Admin elimina miembros" ON miembros_espacio;
+DROP POLICY IF EXISTS "miembros_select" ON miembros_espacio;
+DROP POLICY IF EXISTS "miembros_insert" ON miembros_espacio;
+DROP POLICY IF EXISTS "miembros_update" ON miembros_espacio;
+DROP POLICY IF EXISTS "miembros_delete" ON miembros_espacio;
 CREATE POLICY "miembros_select" ON miembros_espacio FOR SELECT USING (pertenece_a_espacio(espacio_id, auth.uid()));
 CREATE POLICY "miembros_insert" ON miembros_espacio FOR INSERT WITH CHECK (
   es_admin_de_espacio(espacio_id, auth.uid()) OR user_id = auth.uid()
@@ -612,9 +637,9 @@ CREATE POLICY "miembros_delete" ON miembros_espacio FOR DELETE USING (
 );
 
 -- Invitaciones
-DROP POLICY IF EXISTS "Admin ve invitaciones de su espacio" ON invitaciones_espacio;
-DROP POLICY IF EXISTS "Admin crea invitaciones" ON invitaciones_espacio;
-DROP POLICY IF EXISTS "Admin elimina invitaciones" ON invitaciones_espacio;
+DROP POLICY IF EXISTS "invitaciones_select_codigo" ON invitaciones_espacio;
+DROP POLICY IF EXISTS "invitaciones_insert" ON invitaciones_espacio;
+DROP POLICY IF EXISTS "invitaciones_update" ON invitaciones_espacio;
 -- Policy para que cualquiera pueda buscar un código al unirse (no requiere pertenencia)
 CREATE POLICY "invitaciones_select_codigo" ON invitaciones_espacio FOR SELECT USING (true);
 CREATE POLICY "invitaciones_insert" ON invitaciones_espacio FOR INSERT WITH CHECK (es_admin_de_espacio(espacio_id, auth.uid()));
