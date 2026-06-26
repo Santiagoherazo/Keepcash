@@ -129,6 +129,46 @@ reporte_conteo_filas AS (
     'INFO' AS estado,
     (SELECT count(*)::text FROM perfiles) AS detalle
 ),
+-- Verificación específica del Fix #04: GRANT y policy espacios_insert/select
+reporte_fix04 AS (
+  SELECT
+    '9_FIX04' AS seccion,
+    'authenticated tiene GRANT INSERT en espacios' AS objeto,
+    CASE
+      WHEN has_table_privilege('authenticated', 'public.espacios', 'INSERT')
+      THEN 'OK ✅'
+      ELSE 'FALTA FIX #04 ❌ — falta GRANT INSERT ON espacios TO authenticated'
+    END AS estado,
+    'Permiso explícito para que el rol authenticated inserte espacios' AS detalle
+  UNION ALL
+  SELECT
+    '9_FIX04',
+    'policy espacios_insert tiene TO authenticated',
+    CASE
+      WHEN EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'public' AND tablename = 'espacios'
+          AND policyname = 'espacios_insert'
+          AND roles::text ILIKE '%authenticated%'
+      ) THEN 'OK ✅'
+      ELSE 'FALTA FIX #04 ❌ — policy sin TO authenticated'
+    END,
+    'Policy de insert de espacios debe tener rol authenticated explícito'
+  UNION ALL
+  SELECT
+    '9_FIX04',
+    'policy espacios_select cubre post-insert (OR admin_id)',
+    CASE
+      WHEN EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'public' AND tablename = 'espacios'
+          AND policyname = 'espacios_select'
+          AND qual ILIKE '%admin_id%'
+      ) THEN 'OK ✅'
+      ELSE 'FALTA FIX #04 ❌ — espacios_select no cubre .select() post-insert'
+    END,
+    'Permite leer el espacio recién creado en el .select().single() del cliente'
+),
 -- Verificación específica del Fix #03: función crear_admin_al_crear_espacio
 -- debe tener SET row_security = off en su cuerpo, y la policy miembros_insert
 -- debe incluir la cláusula EXISTS sobre espacios.admin_id.
@@ -195,6 +235,8 @@ reporte_completo AS (
   SELECT seccion, objeto, estado, detalle FROM reporte_columnas_criticas
   UNION ALL
   SELECT seccion, objeto, estado, detalle FROM reporte_fix03
+  UNION ALL
+  SELECT seccion, objeto, estado, detalle FROM reporte_fix04
 ),
 reporte_resumen AS (
   SELECT
@@ -212,4 +254,6 @@ UNION ALL
 SELECT seccion, objeto, estado, detalle FROM reporte_conteo_filas
 UNION ALL
 SELECT seccion, objeto, estado, detalle FROM reporte_fix03
+UNION ALL
+SELECT seccion, objeto, estado, detalle FROM reporte_fix04
 ORDER BY seccion, objeto;

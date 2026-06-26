@@ -155,7 +155,7 @@ export default function EspaciosClient({ initialEspacios }: { initialEspacios: (
                     const Icon = TIPO_ICONS[t]
                     return (
                       <button key={t} type="button" onClick={() => setTipo(t)}
-                        className={`flex-1 flex flex-col items-center gap-1 py-3 rounded-xl text-xs font-medium transition-all ${tipo === t ? 'bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 ring-2 ring-blue-200 dark:ring-blue-800' : 'bg-gray-50 dark:bg-white/5 text-gray-500 dark:text-gray-400'}`}>
+                        className={`flex-1 flex flex-col items-center gap-1 py-3 rounded-xl text-xs font-medium transition-all ${tipo === t ? 'bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 ring-2 ring-blue-200 dark:ring-blue-800' : 'bg-gray-50 dark: '}`}>
                         <Icon size={18} />
                         {TIPO_LABELS[t]}
                       </button>

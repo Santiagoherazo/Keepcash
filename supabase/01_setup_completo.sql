@@ -48,6 +48,13 @@
 --    práctica oficialmente recomendada por la documentación de
 --    PostgreSQL para cualquier función SECURITY DEFINER.
 --
+-- 6) Fix #04 — RLS en INSERT de tabla espacios:
+--    Al insertar un espacio desde el cliente, Supabase evaluaba la policy
+--    espacios_insert sin el rol correcto o sin permisos GRANT explícitos.
+--    Solución: GRANT INSERT ON espacios TO authenticated, policy con TO authenticated
+--    explícito, y espacios_select ampliada para cubrir el .select().single()
+--    post-insert (OR admin_id = auth.uid()).
+--
 -- 5) Fix #03 — RLS al crear espacios (auth.uid()=NULL en trigger SECURITY DEFINER):
 --    Al insertar un espacio, el trigger trg_crear_admin_espacio llamaba a
 --    crear_admin_al_crear_espacio() con SECURITY DEFINER. Dentro de esa función,
@@ -633,8 +640,25 @@ DROP POLICY IF EXISTS "espacios_select" ON espacios;
 DROP POLICY IF EXISTS "espacios_insert" ON espacios;
 DROP POLICY IF EXISTS "espacios_update" ON espacios;
 DROP POLICY IF EXISTS "espacios_delete" ON espacios;
-CREATE POLICY "espacios_select" ON espacios FOR SELECT USING (pertenece_a_espacio(id, auth.uid()));
-CREATE POLICY "espacios_insert" ON espacios FOR INSERT WITH CHECK (admin_id = auth.uid());
+CREATE POLICY "espacios_select" ON espacios
+  FOR SELECT
+  TO authenticated
+  USING (
+    pertenece_a_espacio(id, auth.uid())
+    -- Fix #04: también permite ver el espacio recién creado en el .select().single() post-insert
+    OR admin_id = auth.uid()
+  );
+-- Fix #04: GRANT explícito + policy con TO authenticated
+GRANT INSERT ON espacios TO authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
+
+CREATE POLICY "espacios_insert" ON espacios
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    admin_id = auth.uid()
+    AND auth.uid() IS NOT NULL
+  );
 CREATE POLICY "espacios_update" ON espacios FOR UPDATE USING (es_admin_de_espacio(id, auth.uid()));
 CREATE POLICY "espacios_delete" ON espacios FOR DELETE USING (es_admin_de_espacio(id, auth.uid()));
 
