@@ -67,10 +67,12 @@ export function useRealtimeTable<T extends { id: string }>(
               .eq('id', (newRow as any).id)
               .single()
             if (data) {
-              setRows(prev => sort([data as T, ...prev.filter(r => r.id !== (data as any).id)]))
+              const row = data as unknown as T
+              setRows(prev => sort([row, ...prev.filter(r => r.id !== (row as any).id)]))
             }
           } else {
-            setRows(prev => sort([newRow as T, ...prev.filter(r => r.id !== (newRow as any).id)]))
+            const row = newRow as unknown as T
+            setRows(prev => sort([row, ...prev.filter(r => r.id !== (row as any).id)]))
           }
         }
 
@@ -82,10 +84,12 @@ export function useRealtimeTable<T extends { id: string }>(
               .eq('id', (newRow as any).id)
               .single()
             if (data) {
-              setRows(prev => sort(prev.map(r => r.id === (data as any).id ? data as T : r)))
+              const row = data as unknown as T
+              setRows(prev => sort(prev.map(r => r.id === (row as any).id ? row : r)))
             }
           } else {
-            setRows(prev => sort(prev.map(r => r.id === (newRow as any).id ? newRow as T : r)))
+            const row = newRow as unknown as T
+            setRows(prev => sort(prev.map(r => r.id === (row as any).id ? row : r)))
           }
         }
 
