@@ -1,8 +1,11 @@
 -- ============================================================
--- KEEPCASH — Diagnóstico de base de datos
+-- KEEPCASH — Diagnóstico de base de datos v2
 -- ============================================================
--- Ejecuta esto DESPUÉS de correr 01_setup_completo.sql, en una
+-- Ejecuta esto DESPUÉS de correr 01_setup_completo.sql (v6+), en una
 -- consulta nueva del SQL Editor de Supabase.
+-- Incluye verificación del Fix #03 (RLS al crear espacios):
+--   • Que crear_admin_al_crear_espacio() tenga SET row_security = off
+--   • Que la policy miembros_insert cubra el caso EXISTS(espacios.admin_id)
 --
 -- Te muestra, en una sola tabla, qué quedó realmente creado:
 -- tablas (y si tienen RLS activo), funciones, triggers, políticas
@@ -126,6 +129,39 @@ reporte_conteo_filas AS (
     'INFO' AS estado,
     (SELECT count(*)::text FROM perfiles) AS detalle
 ),
+-- Verificación específica del Fix #03: función crear_admin_al_crear_espacio
+-- debe tener SET row_security = off en su cuerpo, y la policy miembros_insert
+-- debe incluir la cláusula EXISTS sobre espacios.admin_id.
+reporte_fix03 AS (
+  SELECT
+    '8_FIX03' AS seccion,
+    'crear_admin_al_crear_espacio tiene row_security=off' AS objeto,
+    CASE
+      WHEN EXISTS (
+        SELECT 1 FROM pg_proc p
+        WHERE p.proname = 'crear_admin_al_crear_espacio'
+          AND p.pronamespace = 'public'::regnamespace
+          AND pg_get_functiondef(p.oid) ILIKE '%row_security%off%'
+      ) THEN 'OK ✅'
+      ELSE 'FALTA FIX #03 ❌ — corre 03_fix_rls_espacios.sql o el 01 v6'
+    END AS estado,
+    'Trigger que inserta al admin al crear un espacio' AS detalle
+  UNION ALL
+  SELECT
+    '8_FIX03',
+    'policy miembros_insert cubre EXISTS(espacios.admin_id)',
+    CASE
+      WHEN EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'miembros_espacio'
+          AND policyname = 'miembros_insert'
+          AND with_check ILIKE '%admin_id%'
+      ) THEN 'OK ✅'
+      ELSE 'FALTA FIX #03 ❌ — policy miembros_insert desactualizada'
+    END,
+    'Permite al creador de un espacio insertarse como admin'
+),
 -- Columnas críticas puntuales: si alguna de estas falta, una pantalla
 -- específica de la app se rompe aunque la tabla "exista".
 columnas_criticas_esperadas(tabla, columna, por_que) AS (
@@ -157,6 +193,8 @@ reporte_completo AS (
   SELECT seccion, objeto, estado, detalle FROM reporte_storage
   UNION ALL
   SELECT seccion, objeto, estado, detalle FROM reporte_columnas_criticas
+  UNION ALL
+  SELECT seccion, objeto, estado, detalle FROM reporte_fix03
 ),
 reporte_resumen AS (
   SELECT
@@ -165,11 +203,13 @@ reporte_resumen AS (
     CASE WHEN count(*) = 0 THEN 'OK ✅ — nada falta' ELSE count(*)::text || ' problema(s) ❌' END AS estado,
     'Revisa las filas con FALTA, SIN RLS o SIN search_path en las secciones 1, 2, 3, 4, 5 o 7' AS detalle
   FROM reporte_completo
-  WHERE estado LIKE 'FALTA%' OR estado LIKE 'EXISTE PERO SIN RLS%' OR estado LIKE 'SECURITY DEFINER SIN search_path%'
+  WHERE estado LIKE 'FALTA%' OR estado LIKE 'EXISTE PERO SIN RLS%' OR estado LIKE 'SECURITY DEFINER SIN search_path%' OR estado LIKE 'FALTA FIX%'
 )
 SELECT seccion, objeto, estado, detalle FROM reporte_resumen
 UNION ALL
 SELECT seccion, objeto, estado, detalle FROM reporte_completo
 UNION ALL
 SELECT seccion, objeto, estado, detalle FROM reporte_conteo_filas
+UNION ALL
+SELECT seccion, objeto, estado, detalle FROM reporte_fix03
 ORDER BY seccion, objeto;

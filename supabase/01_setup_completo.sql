@@ -48,6 +48,17 @@
 --    práctica oficialmente recomendada por la documentación de
 --    PostgreSQL para cualquier función SECURITY DEFINER.
 --
+-- 5) Fix #03 — RLS al crear espacios (auth.uid()=NULL en trigger SECURITY DEFINER):
+--    Al insertar un espacio, el trigger trg_crear_admin_espacio llamaba a
+--    crear_admin_al_crear_espacio() con SECURITY DEFINER. Dentro de esa función,
+--    auth.uid() retorna NULL porque corre como el owner de Postgres, fuera del
+--    contexto JWT del usuario. La policy "miembros_insert" evaluaba
+--    (user_id = auth.uid()) → (user_id = NULL) → FALSE y Supabase rechazaba el
+--    INSERT con "row-level security policy for table espacios".
+--    Solución: se agregó SET LOCAL row_security = off al cuerpo de la función
+--    crear_admin_al_crear_espacio() y se amplió la policy "miembros_insert" para
+--    permitir también a quien acaba de crear un espacio (EXISTS en espacios.admin_id).
+--
 -- 4) Fix de idempotencia, confirmado corriendo este archivo repetidamente
 --    contra un PostgreSQL real: 14 de las 37 policies (en categorias,
 --    pagos_deuda, aportes_meta, espacios, miembros_espacio e
@@ -435,9 +446,14 @@ CREATE TRIGGER trg_aporte_meta
   FOR EACH ROW EXECUTE FUNCTION apply_aporte_meta();
 
 -- Al crear un espacio, el creador queda como admin automáticamente
+-- FIX #5 (Fix #03): SET LOCAL row_security = off para que auth.uid()=NULL dentro
+-- de un trigger SECURITY DEFINER no bloquee el INSERT en miembros_espacio.
 CREATE OR REPLACE FUNCTION crear_admin_al_crear_espacio()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
+  -- Desactivar RLS dentro de esta función (corre como owner = postgres/superuser)
+  -- para que el INSERT en miembros_espacio no sea rechazado cuando auth.uid()=NULL.
+  SET LOCAL row_security = off;
   INSERT INTO miembros_espacio (espacio_id, user_id, rol) VALUES (NEW.id, NEW.admin_id, 'admin')
   ON CONFLICT DO NOTHING;
   RETURN NEW;
@@ -629,7 +645,15 @@ DROP POLICY IF EXISTS "miembros_update" ON miembros_espacio;
 DROP POLICY IF EXISTS "miembros_delete" ON miembros_espacio;
 CREATE POLICY "miembros_select" ON miembros_espacio FOR SELECT USING (pertenece_a_espacio(espacio_id, auth.uid()));
 CREATE POLICY "miembros_insert" ON miembros_espacio FOR INSERT WITH CHECK (
-  es_admin_de_espacio(espacio_id, auth.uid()) OR user_id = auth.uid()
+  -- El admin de un espacio puede agregar miembros
+  es_admin_de_espacio(espacio_id, auth.uid())
+  -- El propio usuario puede unirse (ej: aceptar invitación con código)
+  OR user_id = auth.uid()
+  -- FIX #5: El creador recién-creado puede insertarse como admin de su propio espacio
+  OR EXISTS (
+    SELECT 1 FROM espacios
+    WHERE id = espacio_id AND admin_id = auth.uid()
+  )
 );
 CREATE POLICY "miembros_update" ON miembros_espacio FOR UPDATE USING (es_admin_de_espacio(espacio_id, auth.uid()));
 CREATE POLICY "miembros_delete" ON miembros_espacio FOR DELETE USING (
@@ -678,7 +702,7 @@ CREATE POLICY "Users manage own facturas" ON storage.objects
   WITH CHECK (auth.uid()::text = (storage.foldername(name))[1]);
 
 -- ============================================================
--- FIN — Setup completado.
+-- FIN — Setup completado (v6 con Fix #03 RLS espacios incluido).
 -- Siguiente paso: ejecuta 02_diagnostico.sql en una consulta nueva
 -- para confirmar que todas las tablas, funciones, triggers, policies
 -- y el bucket de storage quedaron creados correctamente.
