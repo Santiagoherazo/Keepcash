@@ -12,5 +12,5 @@ export default async function AhorrosPage() {
 
   const metas = (data || []) as MetaAhorro[]
 
-  return <MetasList initialMetas={metas} />
+  return <MetasList userId={user.id} initialMetas={metas} />
 }

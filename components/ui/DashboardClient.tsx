@@ -1,5 +1,5 @@
 'use client'
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { fmt, fmtCompact } from '@/lib/utils'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -8,10 +8,12 @@ import TransaccionItem from '@/components/ui/TransaccionItem'
 import QuickAdd from '@/components/forms/QuickAdd'
 import { AlertTriangle, BarChart3, ArrowUpRight, Wallet, Target, TrendingUp } from 'lucide-react'
 import Link from 'next/link'
-import { useAndroidWidget } from '@/lib/useAndroidWidget'
+import { useRealtimeTable } from '@/lib/useRealtimeTable'
+import { useRealtimeWidget } from '@/lib/useRealtimeWidget'
 import type { Transaccion, Cuenta, Deuda, MetaAhorro, Presupuesto } from '@/types'
 
 interface Props {
+  userId: string
   initialTransacciones: Transaccion[]
   cuentas: Cuenta[]
   deudas: Deuda[]
@@ -20,23 +22,27 @@ interface Props {
   presupuestos: Presupuesto[]
 }
 
-export default function DashboardClient({ initialTransacciones, cuentas, deudas, metas, historial, presupuestos }: Props) {
-  const [txs, setTxs] = useState<Transaccion[]>(initialTransacciones)
-
-  function handleSaved(tx: Transaccion) { setTxs(prev => [tx, ...prev]) }
-  function handleDeleted(id: string) { setTxs(prev => prev.filter(t => t.id !== id)) }
+export default function DashboardClient({ userId, initialTransacciones, cuentas, deudas, metas, historial, presupuestos }: Props) {
+  // Realtime: transacciones del mes actual del usuario
+  const [txs] = useRealtimeTable<Transaccion>('transacciones', initialTransacciones, {
+    filter: `user_id=eq.${userId}`,
+    select: '*, categoria:categorias(*), cuenta:cuentas(nombre)',
+    orderBy: { column: 'fecha', ascending: false },
+  })
 
   const ingresos = useMemo(() => txs.filter(t => t.tipo === 'ingreso').reduce((a, t) => a + t.monto, 0), [txs])
-  const egresos = useMemo(() => txs.filter(t => t.tipo === 'egreso').reduce((a, t) => a + t.monto, 0), [txs])
-  const balance = ingresos - egresos
-  const patrimonio = cuentas.reduce((a, c) => a + c.saldo, 0)
-  const totalDeudas = deudas.reduce((a, d) => a + d.saldo_pendiente, 0)
-  const cuotasMes = deudas.reduce((a, d) => a + (d.valor_cuota_real || d.valor_cuota || 0) + (d.cuota_manejo || 0), 0)
-  const totalAhorros = metas.reduce((a, m) => a + m.monto_actual, 0)
-  const tasaAhorro = ingresos > 0 ? Math.round(((ingresos - egresos) / ingresos) * 100) : 0
-  const mesActual = format(new Date(), 'MMMM yyyy', { locale: es })
+  const egresos  = useMemo(() => txs.filter(t => t.tipo === 'egreso').reduce((a, t) => a + t.monto, 0), [txs])
+  const balance  = ingresos - egresos
 
-  useAndroidWidget({ balance, ingresos, egresos })
+  const patrimonio  = cuentas.reduce((a, c) => a + c.saldo, 0)
+  const totalDeudas = deudas.reduce((a, d) => a + d.saldo_pendiente, 0)
+  const cuotasMes   = deudas.reduce((a, d) => a + (d.valor_cuota_real || d.valor_cuota || 0) + (d.cuota_manejo || 0), 0)
+  const totalAhorros = metas.reduce((a, m) => a + m.monto_actual, 0)
+  const tasaAhorro  = ingresos > 0 ? Math.round(((ingresos - egresos) / ingresos) * 100) : 0
+  const mesActual   = format(new Date(), 'MMMM yyyy', { locale: es })
+
+  // Widget de Android actualizado en tiempo real
+  useRealtimeWidget(userId, { balance, ingresos, egresos })
 
   const gastosArr = useMemo(() => {
     const gastosCat: Record<string, { nombre: string; color: string; total: number }> = {}
@@ -65,7 +71,6 @@ export default function DashboardClient({ initialTransacciones, cuentas, deudas,
 
   return (
     <div className="flex flex-col gap-4">
-
       {/* === HERO BALANCE CARD === */}
       <div className="hero-card p-5">
         <div className="flex items-start justify-between mb-4">
@@ -81,31 +86,20 @@ export default function DashboardClient({ initialTransacciones, cuentas, deudas,
           </div>
         </div>
 
-        <p
-          className="text-4xl font-black tracking-tighter mb-4"
-          style={{
-            color: balancePositivo ? 'var(--accent-emerald-light)' : '#FDA4AF',
-            letterSpacing: '-0.04em',
-          }}
-        >
+        <p className="text-4xl font-black tracking-tighter mb-4"
+          style={{ color: balancePositivo ? 'var(--accent-emerald-light)' : '#FDA4AF', letterSpacing: '-0.04em' }}>
           {balancePositivo ? '+' : ''}{fmt(balance)}
         </p>
 
         <div className="grid grid-cols-2 gap-3">
-          <div
-            className="rounded-2xl p-3.5"
-            style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.2)' }}
-          >
+          <div className="rounded-2xl p-3.5" style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.2)' }}>
             <div className="flex items-center gap-1.5 mb-1">
               <TrendingUp size={11} style={{ color: 'var(--accent-emerald)' }} />
               <p className="text-xs font-semibold" style={{ color: 'var(--accent-emerald)', letterSpacing: '0.03em' }}>Ingresos</p>
             </div>
             <p className="text-lg font-bold tracking-tight" style={{ color: 'var(--accent-emerald-light)' }}>{fmt(ingresos)}</p>
           </div>
-          <div
-            className="rounded-2xl p-3.5"
-            style={{ background: 'rgba(244,63,94,0.12)', border: '1px solid rgba(244,63,94,0.2)' }}
-          >
+          <div className="rounded-2xl p-3.5" style={{ background: 'rgba(244,63,94,0.12)', border: '1px solid rgba(244,63,94,0.2)' }}>
             <div className="flex items-center gap-1.5 mb-1">
               <TrendingUp size={11} style={{ color: 'var(--accent-rose)', transform: 'rotate(180deg)' }} />
               <p className="text-xs font-semibold" style={{ color: 'var(--accent-rose)', letterSpacing: '0.03em' }}>Egresos</p>
@@ -125,7 +119,6 @@ export default function DashboardClient({ initialTransacciones, cuentas, deudas,
           <span className="metric-value" style={{ color: 'var(--accent-cyan)' }}>{fmtCompact(patrimonio)}</span>
           <span className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{cuentas.length} activas</span>
         </div>
-
         <div className="metric-card">
           <div className="flex items-center justify-between mb-1">
             <span className="metric-label">Deudas</span>
@@ -134,7 +127,6 @@ export default function DashboardClient({ initialTransacciones, cuentas, deudas,
           <span className="metric-value" style={{ color: 'var(--accent-amber)' }}>{fmtCompact(totalDeudas)}</span>
           <span className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{fmt(cuotasMes)}/mes</span>
         </div>
-
         <div className="metric-card">
           <div className="flex items-center justify-between mb-1">
             <span className="metric-label">Ahorros</span>
@@ -143,24 +135,19 @@ export default function DashboardClient({ initialTransacciones, cuentas, deudas,
           <span className="metric-value" style={{ color: 'var(--accent-violet-light)' }}>{fmtCompact(totalAhorros)}</span>
           <span className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{metas.length} metas</span>
         </div>
-
         <div className="metric-card">
           <div className="flex items-center justify-between mb-1">
             <span className="metric-label">Tasa ahorro</span>
-            <span
-              className="text-xs font-bold rounded-full px-1.5 py-0.5"
+            <span className="text-xs font-bold rounded-full px-1.5 py-0.5"
               style={{
                 background: tasaAhorro >= 20 ? 'rgba(16,185,129,0.2)' : tasaAhorro >= 0 ? 'rgba(245,158,11,0.2)' : 'rgba(244,63,94,0.2)',
                 color: tasaAhorro >= 20 ? 'var(--accent-emerald)' : tasaAhorro >= 0 ? 'var(--accent-amber)' : 'var(--accent-rose)',
-              }}
-            >
+              }}>
               {tasaAhorro >= 20 ? '🎯' : tasaAhorro >= 0 ? '📊' : '⚠️'}
             </span>
           </div>
-          <span
-            className="metric-value"
-            style={{ color: tasaAhorro >= 20 ? 'var(--accent-emerald-light)' : tasaAhorro >= 0 ? '#FCD34D' : '#FDA4AF' }}
-          >
+          <span className="metric-value"
+            style={{ color: tasaAhorro >= 20 ? 'var(--accent-emerald-light)' : tasaAhorro >= 0 ? '#FCD34D' : '#FDA4AF' }}>
             {tasaAhorro}%
           </span>
           <span className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>del ingreso</span>
@@ -179,10 +166,8 @@ export default function DashboardClient({ initialTransacciones, cuentas, deudas,
             </div>
             <div className="flex items-center gap-2">
               {presupuestosEnRiesgo.length > 0 && (
-                <div
-                  className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold"
-                  style={{ background: 'rgba(245,158,11,0.15)', color: 'var(--accent-amber)' }}
-                >
+                <div className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold"
+                  style={{ background: 'rgba(245,158,11,0.15)', color: 'var(--accent-amber)' }}>
                   <AlertTriangle size={10} />
                   {presupuestosEnRiesgo.length} en riesgo
                 </div>
@@ -216,21 +201,13 @@ export default function DashboardClient({ initialTransacciones, cuentas, deudas,
         </Link>
       )}
 
-      {/* === CHARTS === */}
       <ResumenCharts historial={historial} gastos={gastosArr} />
+      <QuickAdd />
 
-      {/* === QUICK ADD === */}
-      <QuickAdd onSaved={handleSaved} />
-
-      {/* === RECENT TRANSACTIONS === */}
       <div className="card p-4">
         <div className="flex items-center justify-between mb-4">
           <p className="section-title">Últimos movimientos</p>
-          <a
-            href="/dashboard/movimientos"
-            className="text-xs font-semibold transition-colors"
-            style={{ color: 'var(--accent-violet-light)' }}
-          >
+          <a href="/dashboard/movimientos" className="text-xs font-semibold transition-colors" style={{ color: 'var(--accent-violet-light)' }}>
             Ver todos →
           </a>
         </div>
@@ -241,7 +218,7 @@ export default function DashboardClient({ initialTransacciones, cuentas, deudas,
           </div>
         ) : (
           <div>
-            {txs.slice(0, 8).map(t => <TransaccionItem key={t.id} tx={t} onDeleted={handleDeleted} showActions />)}
+            {txs.slice(0, 8).map(t => <TransaccionItem key={t.id} tx={t} showActions />)}
           </div>
         )}
       </div>
@@ -249,7 +226,6 @@ export default function DashboardClient({ initialTransacciones, cuentas, deudas,
   )
 }
 
-// Mini inline icon to avoid import issues
 function CreditCardIcon() {
   return (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-amber)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

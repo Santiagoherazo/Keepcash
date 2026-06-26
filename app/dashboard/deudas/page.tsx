@@ -12,5 +12,5 @@ export default async function DeudasPage() {
 
   const deudas = (data || []) as Deuda[]
 
-  return <DeudasList initialDeudas={deudas} />
+  return <DeudasList userId={user.id} initialDeudas={deudas} />
 }

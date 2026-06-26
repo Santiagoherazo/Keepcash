@@ -2,7 +2,12 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase-client'
 import { useRouter } from 'next/navigation'
-import { Sparkles, Eye, EyeOff } from 'lucide-react'
+import { Sparkles, Eye, EyeOff, Smartphone, Download } from 'lucide-react'
+
+// URL fija del APK — siempre apunta al release "latest" de GitHub
+// Cambia OWNER/REPO por tu usuario y repositorio real
+const APK_URL =
+  'https://github.com/OWNER/REPO/releases/latest/download/keepcash.apk'
 
 export default function AuthPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -36,7 +41,6 @@ export default function AuthPage() {
         setMsg('Revisa tu correo para confirmar tu cuenta.')
       }
     } catch (err: any) {
-      // Supabase a veces devuelve objetos sin .message — convertimos a string seguro
       if (typeof err === 'string') {
         setError(err)
       } else if (err?.message && typeof err.message === 'string') {
@@ -97,7 +101,59 @@ export default function AuthPage() {
           </p>
         </div>
 
-        {/* Card */}
+        {/* ── Banner de descarga APK ── */}
+        <a
+          href={APK_URL}
+          download
+          className="flex items-center gap-3 w-full mb-5 px-4 py-3 rounded-2xl transition-all group"
+          style={{
+            background: 'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(79,70,229,0.1))',
+            border: '1px solid rgba(124,58,237,0.35)',
+            textDecoration: 'none',
+          }}
+          onMouseEnter={e => {
+            (e.currentTarget as HTMLAnchorElement).style.borderColor = 'rgba(124,58,237,0.7)'
+            ;(e.currentTarget as HTMLAnchorElement).style.background =
+              'linear-gradient(135deg, rgba(124,58,237,0.25), rgba(79,70,229,0.18))'
+          }}
+          onMouseLeave={e => {
+            (e.currentTarget as HTMLAnchorElement).style.borderColor = 'rgba(124,58,237,0.35)'
+            ;(e.currentTarget as HTMLAnchorElement).style.background =
+              'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(79,70,229,0.1))'
+          }}
+        >
+          {/* Ícono Android */}
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+            style={{ background: 'rgba(124,58,237,0.25)' }}
+          >
+            <Smartphone size={18} style={{ color: '#A78BFA' }} />
+          </div>
+
+          {/* Texto */}
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold leading-tight" style={{ color: '#C4B5FD' }}>
+              Disponible para Android
+            </p>
+            <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>
+              Descarga la app · build más reciente
+            </p>
+          </div>
+
+          {/* Botón descarga */}
+          <div
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl flex-shrink-0 transition-all group-hover:scale-105"
+            style={{
+              background: 'linear-gradient(135deg, #7C3AED, #4F46E5)',
+              boxShadow: '0 4px 12px rgba(124,58,237,0.4)',
+            }}
+          >
+            <Download size={13} className="text-white" />
+            <span className="text-xs font-bold text-white">APK</span>
+          </div>
+        </a>
+
+        {/* Card de login/registro */}
         <div
           className="p-6 rounded-3xl"
           style={{

@@ -15,5 +15,5 @@ export default async function IngresosPage() {
     .gte('fecha', from).lte('fecha', to)
     .order('fecha', { ascending: false })
 
-  return <IngresosClient initialTxs={(txs || []) as Transaccion[]} />
+  return <IngresosClient userId={user.id} initialTxs={(txs || []) as Transaccion[]} />
 }

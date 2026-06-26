@@ -1,5 +1,6 @@
 'use client'
 import { useState, useMemo, useEffect, useRef } from 'react'
+import { useRealtimeTable } from '@/lib/useRealtimeTable'
 import { createClient } from '@/lib/supabase-client'
 import { fmt } from '@/lib/utils'
 import { Plus, X, Pencil, Trash2, AlertTriangle, Lock, RefreshCw } from 'lucide-react'
@@ -11,6 +12,7 @@ import { es } from 'date-fns/locale'
 import type { Presupuesto, Categoria, Transaccion, Visibilidad } from '@/types'
 
 interface Props {
+  userId: string
   initialPresupuestos: Presupuesto[]
   categorias: Categoria[]
   transacciones: Pick<Transaccion, 'categoria_id' | 'monto'>[]
@@ -20,8 +22,17 @@ interface Props {
 
 const emptyForm = { categoriaId: '', monto: '', tipo: 'variable' as 'fijo' | 'variable', espacioId: '', visibilidad: 'privado' as Visibilidad }
 
-export default function PresupuestosClient({ initialPresupuestos, categorias, transacciones, mes, anio }: Props) {
-  const [presupuestos, setPresupuestos] = useState(initialPresupuestos)
+export default function PresupuestosClient({ userId, initialPresupuestos, categorias, transacciones, mes, anio }: Props) {
+  const [presupuestos, setPresupuestos] = useRealtimeTable<Presupuesto>('presupuestos', initialPresupuestos, {
+    filter: `user_id=eq.${userId}`,
+    select: '*, categoria:categorias(*)',
+    orderBy: { column: 'created_at', ascending: false },
+  })
+  const [_txs] = useRealtimeTable<Transaccion>('transacciones', transacciones as Transaccion[], {
+    filter: `user_id=eq.${userId}`,
+  })
+  // Use realtime txs for live budget tracking
+  const liveTxs = _txs as Pick<Transaccion, 'categoria_id' | 'monto'>[]
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Presupuesto | null>(null)
   const [deleting, setDeleting] = useState<Presupuesto | null>(null)
@@ -34,12 +45,12 @@ export default function PresupuestosClient({ initialPresupuestos, categorias, tr
 
   const gastoPorCategoria = useMemo(() => {
     const map: Record<string, number> = {}
-    transacciones.forEach(t => {
+    liveTxs.forEach(t => {
       if (!t.categoria_id) return
       map[t.categoria_id] = (map[t.categoria_id] || 0) + t.monto
     })
     return map
-  }, [transacciones])
+  }, [liveTxs])
 
   const categoriasConPresupuesto = new Set(presupuestos.map(p => p.categoria_id))
   const categoriasDisponibles = categorias.filter(c => !categoriasConPresupuesto.has(c.id) || editing?.categoria_id === c.id)

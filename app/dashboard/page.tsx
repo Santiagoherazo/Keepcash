@@ -33,6 +33,7 @@ export default async function DashboardPage() {
 
   return (
     <DashboardClient
+      userId={user.id}
       initialTransacciones={(transacciones || []) as Transaccion[]}
       cuentas={cuentas || []}
       deudas={deudas || []}

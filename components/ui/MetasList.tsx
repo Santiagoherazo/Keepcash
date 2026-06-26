@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { useRealtimeTable } from '@/lib/useRealtimeTable'
 import { createClient } from '@/lib/supabase-client'
 import { fmt, getPorcentaje, calcMesesParaMeta } from '@/lib/utils'
 import { MetaAhorro } from '@/types'
@@ -9,8 +10,11 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import MetaForm from '@/components/forms/MetaForm'
 import AporteBtn from '@/components/forms/AporteBtn'
 
-export default function MetasList({ initialMetas }: { initialMetas: MetaAhorro[] }) {
-  const [metas, setMetas] = useState<MetaAhorro[]>(initialMetas)
+export default function MetasList({ userId, initialMetas }: { userId: string; initialMetas: MetaAhorro[] }) {
+  const [metas, setMetas] = useRealtimeTable<MetaAhorro>('metas_ahorro', initialMetas, {
+    filter: `user_id=eq.${userId}`,
+    orderBy: { column: 'created_at', ascending: false },
+  })
   const [editing, setEditing] = useState<MetaAhorro | null>(null)
   const [deleting, setDeleting] = useState<MetaAhorro | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)

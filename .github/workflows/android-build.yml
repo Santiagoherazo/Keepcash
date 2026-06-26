@@ -1,4 +1,4 @@
-name: Build Android (APK debug)
+name: Build & Release Android APK
 
 on:
   push:
@@ -11,10 +11,13 @@ concurrency:
 
 jobs:
   build-apk:
-    name: Compilar APK debug
+    name: Compilar y publicar APK
     runs-on: ubuntu-latest
-    # Solo en pushes a main — no en PRs ni en Dependabot
     if: github.actor != 'dependabot[bot]' && github.event_name != 'pull_request'
+
+    permissions:
+      contents: write   # necesario para crear/actualizar GitHub Release
+
     steps:
       - name: Clonar repo
         uses: actions/checkout@v4
@@ -49,9 +52,50 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
+      # Renombrar el APK con la versión del commit para trazabilidad
+      - name: Renombrar APK
+        run: |
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          cp android/app/build/outputs/apk/debug/app-debug.apk keepcash-${SHORT_SHA}.apk
+          echo "APK_FILE=keepcash-${SHORT_SHA}.apk" >> $GITHUB_ENV
+          echo "SHORT_SHA=${SHORT_SHA}" >> $GITHUB_ENV
+
+      # Subir como artifact (histórico por 14 días)
       - name: Subir APK como artifact
         uses: actions/upload-artifact@v4
         with:
           name: keepcash-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.APK_FILE }}
           retention-days: 14
+
+      # Borrar el release "latest" anterior y crear uno nuevo
+      # Esto garantiza que la URL /releases/latest/download/keepcash.apk
+      # siempre apunte al APK más reciente.
+      - name: Eliminar release 'latest' anterior (si existe)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+
+      - name: Crear GitHub Release 'latest' con el APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHORT_SHA="${{ env.SHORT_SHA }}"
+          BUILD_DATE=$(date -u '+%Y-%m-%d %H:%M UTC')
+          gh release create latest \
+            "${{ env.APK_FILE }}#keepcash.apk" \
+            --title "KeepCash — build ${SHORT_SHA}" \
+            --notes "**Versión automática generada desde \`main\`**
+
+🔨 Commit: \`${SHORT_SHA}\`
+📅 Fecha: ${BUILD_DATE}
+
+### Cómo instalar en Android
+1. Descarga el archivo \`keepcash.apk\`
+2. En tu Android, ve a **Ajustes → Seguridad → Instalar apps desconocidas** y actívalo para tu navegador
+3. Abre el APK descargado e instala
+
+> ⚠️ Este es un build de desarrollo (debug). Para producción se publicará en Play Store." \
+            --latest \
+            --prerelease

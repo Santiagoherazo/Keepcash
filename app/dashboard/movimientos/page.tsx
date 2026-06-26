@@ -28,6 +28,7 @@ export default async function MovimientosPage({ searchParams }: { searchParams: 
 
   return (
     <MovimientosClient
+      userId={user.id}
       initialTxs={(txs || []) as Transaccion[]}
       offset={offset}
       tipoFilter={tipoFilter}

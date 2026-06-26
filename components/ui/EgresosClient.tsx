@@ -1,38 +1,36 @@
 'use client'
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { fmt } from '@/lib/utils'
 import TransaccionItem from '@/components/ui/TransaccionItem'
 import QuickAdd from '@/components/forms/QuickAdd'
+import { useRealtimeTable } from '@/lib/useRealtimeTable'
 import type { Transaccion } from '@/types'
 
-export default function EgresosClient({ initialTxs }: { initialTxs: Transaccion[] }) {
-  const [lista, setLista] = useState<Transaccion[]>(initialTxs)
+export default function EgresosClient({ userId, initialTxs }: { userId: string; initialTxs: Transaccion[] }) {
+  const [lista] = useRealtimeTable<Transaccion>('transacciones', initialTxs, {
+    filter: `user_id=eq.${userId}`,
+    select: '*, categoria:categorias(*), cuenta:cuentas(nombre)',
+    orderBy: { column: 'fecha', ascending: false },
+  })
 
-  function handleSaved(tx: Transaccion) {
-    if (tx.tipo === 'egreso') setLista(prev => [tx, ...prev])
-  }
-
-  function handleDeleted(id: string) {
-    setLista(prev => prev.filter(t => t.id !== id))
-  }
-
-  const total = useMemo(() => lista.reduce((a, t) => a + t.monto, 0), [lista])
-  const catData = useMemo(() => {
+  const soloEgresos = useMemo(() => lista.filter(t => t.tipo === 'egreso'), [lista])
+  const total    = useMemo(() => soloEgresos.reduce((a, t) => a + t.monto, 0), [soloEgresos])
+  const catData  = useMemo(() => {
     const byCat: Record<string, { nombre: string; color: string; total: number }> = {}
-    lista.forEach(t => {
+    soloEgresos.forEach(t => {
       const k = t.categoria_id || 'otros'
       if (!byCat[k]) byCat[k] = { nombre: t.categoria?.nombre || 'Sin categoría', color: t.categoria?.color || '#888', total: 0 }
       byCat[k].total += t.monto
     })
     return Object.values(byCat).sort((a, b) => b.total - a.total)
-  }, [lista])
+  }, [soloEgresos])
 
   return (
     <div className="flex flex-col gap-5">
       <div className="card p-5">
         <p className="text-sm text-gray-400">Total egresos este mes</p>
         <p className="text-3xl font-bold text-red-600 mt-1">{fmt(total)}</p>
-        <p className="text-xs text-gray-400 mt-1">{lista.length} transacciones</p>
+        <p className="text-xs text-gray-400 mt-1">{soloEgresos.length} transacciones</p>
       </div>
 
       {catData.length > 0 && (
@@ -59,12 +57,12 @@ export default function EgresosClient({ initialTxs }: { initialTxs: Transaccion[
 
       <div className="card p-4">
         <p className="section-title mb-3">Detalle</p>
-        {lista.length === 0 ? (
+        {soloEgresos.length === 0 ? (
           <p className="text-sm text-gray-400 text-center py-6">No hay egresos este mes</p>
-        ) : lista.map(t => <TransaccionItem key={t.id} tx={t} onDeleted={handleDeleted} showActions />)}
+        ) : soloEgresos.map(t => <TransaccionItem key={t.id} tx={t} showActions />)}
       </div>
 
-      <QuickAdd onSaved={handleSaved} defaultTipo="egreso" />
+      <QuickAdd defaultTipo="egreso" />
     </div>
   )
 }

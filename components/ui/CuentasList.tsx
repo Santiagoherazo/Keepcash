@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { useRealtimeTable } from '@/lib/useRealtimeTable'
 import { createClient } from '@/lib/supabase-client'
 import { fmt, TIPO_CUENTA_LABELS, CUENTA_COLORS } from '@/lib/utils'
 import { Cuenta } from '@/types'
@@ -13,8 +14,11 @@ const ICONS: Record<string, any> = {
   cdt: TrendingUp, efectivo: Wallet, inversion: TrendingUp,
 }
 
-export default function CuentasList({ initialCuentas }: { initialCuentas: Cuenta[] }) {
-  const [cuentas, setCuentas] = useState<Cuenta[]>(initialCuentas)
+export default function CuentasList({ userId, initialCuentas }: { userId: string; initialCuentas: Cuenta[] }) {
+  const [cuentas, setCuentas] = useRealtimeTable<Cuenta>('cuentas', initialCuentas, {
+    filter: `user_id=eq.${userId}`,
+    orderBy: { column: 'nombre', ascending: true },
+  })
   const [editing, setEditing] = useState<Cuenta | null>(null)
   const [deleting, setDeleting] = useState<Cuenta | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)

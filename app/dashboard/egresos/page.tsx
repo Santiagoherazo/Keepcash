@@ -15,5 +15,5 @@ export default async function EgresosPage() {
     .gte('fecha', from).lte('fecha', to)
     .order('fecha', { ascending: false })
 
-  return <EgresosClient initialTxs={(txs || []) as Transaccion[]} />
+  return <EgresosClient userId={user.id} initialTxs={(txs || []) as Transaccion[]} />
 }

@@ -10,5 +10,5 @@ export default async function CuentasPage() {
   const { data } = await supabase.from('cuentas').select('*').eq('user_id', user.id).eq('activa', true).order('tipo')
   const cuentas = (data || []) as Cuenta[]
 
-  return <CuentasList initialCuentas={cuentas} />
+  return <CuentasList userId={user.id} initialCuentas={cuentas} />
 }

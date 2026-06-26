@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { useRealtimeTable } from '@/lib/useRealtimeTable'
 import { createClient } from '@/lib/supabase-client'
 import { fmt, TIPO_DEUDA_LABELS } from '@/lib/utils'
 import { Deuda } from '@/types'
@@ -9,8 +10,11 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import DeudaForm from '@/components/forms/DeudaForm'
 import PagarDeudaBtn from '@/components/forms/PagarDeudaBtn'
 
-export default function DeudasList({ initialDeudas }: { initialDeudas: Deuda[] }) {
-  const [deudas, setDeudas] = useState<Deuda[]>(initialDeudas)
+export default function DeudasList({ userId, initialDeudas }: { userId: string; initialDeudas: Deuda[] }) {
+  const [deudas, setDeudas] = useRealtimeTable<Deuda>('deudas', initialDeudas, {
+    filter: `user_id=eq.${userId}`,
+    orderBy: { column: 'created_at', ascending: false },
+  })
   const [editing, setEditing] = useState<Deuda | null>(null)
   const [deleting, setDeleting] = useState<Deuda | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)

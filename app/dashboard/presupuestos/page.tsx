@@ -29,6 +29,7 @@ export default async function PresupuestosPage() {
 
   return (
     <PresupuestosClient
+      userId={user.id}
       initialPresupuestos={(presupuestos || []) as Presupuesto[]}
       categorias={(categorias || []) as Categoria[]}
       transacciones={(transacciones || []) as Pick<Transaccion, 'categoria_id' | 'monto'>[]}
