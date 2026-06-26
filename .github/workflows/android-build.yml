@@ -82,5 +82,4 @@ jobs:
             "${{ env.APK_FILE }}#keepcash.apk" \
             --title "KeepCash build ${SHORT_SHA}" \
             --notes "Build automatico desde main. Commit: ${SHORT_SHA}. Fecha: ${BUILD_DATE}. Para instalar: descarga keepcash.apk, activa instalacion de fuentes desconocidas en Android y ejecuta el archivo." \
-            --latest \
-            --prerelease
+            --latest
