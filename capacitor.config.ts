@@ -7,7 +7,7 @@ const config: CapacitorConfig = {
   // Ejemplo: https://keepcash-santiago.vercel.app
   webDir: 'out',
   server: {
-    url: 'https://finanzas-app-delta-five.vercel.app',
+    url: 'https://keepcash.vercel.app/',
     cleartext: false,
     // Esto hace que la app use la URL de Vercel en lugar de archivos locales
     // Es decir: el APK es solo una cáscara nativa que carga tu web
