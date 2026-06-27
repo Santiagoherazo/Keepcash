@@ -7,8 +7,8 @@ import { Sparkles, Eye, EyeOff, Smartphone, Download } from 'lucide-react'
 // URL fija del APK — siempre apunta al release "latest" de GitHub
 // URL pública del APK en Supabase Storage (bucket: apk, archivo: keepcash.apk)
 // El workflow de GitHub Actions sube el APK aquí en cada push a main
-const APK_URL =
-  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/apk/keepcash.apk`
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+const APK_URL = `${SUPABASE_URL}/storage/v1/object/public/apk/keepcash.apk`
 
 export default function AuthPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -105,7 +105,8 @@ export default function AuthPage() {
         {/* ── Banner de descarga APK ── */}
         <a
           href={APK_URL}
-          download
+          target="_blank"
+          rel="noopener noreferrer"
           className="flex items-center gap-3 w-full mb-5 px-4 py-3 rounded-2xl transition-all group"
           style={{
             background: 'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(79,70,229,0.1))',
