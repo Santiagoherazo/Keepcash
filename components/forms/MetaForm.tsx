@@ -165,8 +165,12 @@ export default function MetaForm({ onCreated, editingMeta, onUpdated, onClose }:
                 <div className="flex gap-2 flex-wrap">
                   {COLORS.map(c => (
                     <button key={c} type="button" onClick={() => setForm(f => ({ ...f, color: c }))}
-                      className={`w-8 h-8 rounded-full transition-all ${form.color === c ? 'scale-110'` style={{ boxShadow: `0 0 0 3px ${c}` }} : ''}`}
-                      style={{ background: c }} />
+                      className="w-8 h-8 rounded-full transition-all"
+                      style={{
+                        background: c,
+                        transform: form.color === c ? 'scale(1.15)' : 'scale(1)',
+                        boxShadow: form.color === c ? `0 0 0 3px ${c}, 0 0 0 5px rgba(0,0,0,0.4)` : 'none',
+                      }} />
                   ))}
                 </div>
               </div>

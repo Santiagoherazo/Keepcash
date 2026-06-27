@@ -52,18 +52,18 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
-      - name: Renombrar APK
+      - name: Preparar APK para release
         run: |
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
-          cp android/app/build/outputs/apk/debug/app-debug.apk keepcash-${SHORT_SHA}.apk
-          echo "APK_FILE=keepcash-${SHORT_SHA}.apk" >> $GITHUB_ENV
+          # Copiar con nombre fijo — este es el nombre que queda en la URL de descarga
+          cp android/app/build/outputs/apk/debug/app-debug.apk keepcash.apk
           echo "SHORT_SHA=${SHORT_SHA}" >> $GITHUB_ENV
 
-      - name: Subir APK como artifact
+      - name: Subir APK como artifact de GitHub Actions
         uses: actions/upload-artifact@v4
         with:
           name: keepcash-debug-apk
-          path: ${{ env.APK_FILE }}
+          path: keepcash.apk
           retention-days: 14
 
       - name: Eliminar release latest anterior
@@ -71,6 +71,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+          sleep 2
 
       - name: Crear GitHub Release latest con el APK
         env:
@@ -79,7 +80,7 @@ jobs:
           SHORT_SHA="${{ env.SHORT_SHA }}"
           BUILD_DATE=$(date -u '+%Y-%m-%d %H:%M UTC')
           gh release create latest \
-            "${{ env.APK_FILE }}#keepcash.apk" \
+            keepcash.apk \
             --title "KeepCash build ${SHORT_SHA}" \
-            --notes "Build automatico desde main. Commit: ${SHORT_SHA}. Fecha: ${BUILD_DATE}. Para instalar: descarga keepcash.apk, activa instalacion de fuentes desconocidas en Android y ejecuta el archivo." \
+            --notes "Build automatico desde main. Commit: ${SHORT_SHA}. Fecha: ${BUILD_DATE}. Para instalar en Android: descarga keepcash.apk y ejecútalo." \
             --latest

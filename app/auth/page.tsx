@@ -5,9 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Sparkles, Eye, EyeOff, Smartphone, Download } from 'lucide-react'
 
 // URL fija del APK — siempre apunta al release "latest" de GitHub
-// Cambia OWNER/REPO por tu usuario y repositorio real
 const APK_URL =
-  'https://github.com/OWNER/REPO/releases/latest/download/keepcash.apk'
+  'https://github.com/Santiagoherazo/Keepcash/releases/latest/download/keepcash.apk'
 
 export default function AuthPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
