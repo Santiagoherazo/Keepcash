@@ -6,7 +6,6 @@ on:
   pull_request:
     branches: [main]
 
-# Si llegan varios pushes rápidos al mismo PR/branch, cancela el run anterior
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -15,8 +14,8 @@ jobs:
   lint-and-build:
     name: Lint, type-check y build
     runs-on: ubuntu-latest
-    # No corre en PRs automáticos de Dependabot — solo en código real
     if: github.actor != 'dependabot[bot]'
+
     steps:
       - name: Clonar repo
         uses: actions/checkout@v4
@@ -35,10 +34,14 @@ jobs:
 
       - name: Type-check
         run: npx tsc --noEmit
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder_anon_key_for_ci
+          GEMINI_API_KEY: placeholder
 
       - name: Build
         run: npm run build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_placeholder
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder_anon_key_for_ci
           GEMINI_API_KEY: placeholder
