@@ -26,7 +26,7 @@ export default function CompartirToggle({ espacioId, visibilidad, onChange }: Pr
   if (loaded && espacios.length === 0) return null
 
   return (
-    <div className="bg-purple-50 dark:bg-purple-950/50 rounded-xl p-3">
+    <div className="rounded-xl p-3" style={{ background: 'rgba(124,58,237,0.1)', border: '1px solid rgba(124,58,237,0.2)' }}>
       <label className="flex items-center gap-2 cursor-pointer">
         <input
           type="checkbox"
@@ -34,12 +34,12 @@ export default function CompartirToggle({ espacioId, visibilidad, onChange }: Pr
           onChange={e => onChange(espacioId, e.target.checked ? 'compartido' : 'privado')}
           className="w-4 h-4 rounded accent-purple-600"
         />
-        <Users size={14} className="text-purple-600 dark:text-purple-400" />
-        <span className="text-sm text-purple-700 dark:text-purple-300 font-medium">Compartir con un espacio</span>
+        <Users size={14} style={{ color: '#A78BFA' }} />
+        <span className="text-sm font-medium" style={{ color: '#C4B5FD' }}>Compartir con un espacio</span>
       </label>
       {visibilidad === 'compartido' && (
         <select
-          className="input mt-2 !bg-white dark:!"
+          className="input mt-2"
           value={espacioId}
           onChange={e => onChange(e.target.value, 'compartido')}
         >

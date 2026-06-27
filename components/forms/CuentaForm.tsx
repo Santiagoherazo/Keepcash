@@ -107,8 +107,8 @@ export default function CuentaForm({ onCreated, editingCuenta, onUpdated, onClos
         <div className="modal-overlay" onClick={resetAndClose}>
           <div className="modal-sheet" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold ">{isEditMode ? 'Editar cuenta' : 'Nueva cuenta'}</h2>
-              <button onClick={resetAndClose} className="w-8 h-8 rounded-full  text-gray-600 dark:text-gray-300 flex items-center justify-center"><X size={16} /></button>
+              <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>{isEditMode ? 'Editar cuenta' : 'Nueva cuenta'}</h2>
+              <button onClick={resetAndClose} className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.07)', color: 'var(--text-secondary)' }}><X size={16} /></button>
             </div>
             <form onSubmit={submit} className="flex flex-col gap-4">
               <div>

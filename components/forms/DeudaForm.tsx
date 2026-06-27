@@ -158,8 +158,8 @@ export default function DeudaForm({ onCreated, editingDeuda, onUpdated, onClose 
         <div className="modal-overlay" onClick={resetAndClose}>
           <div className="modal-sheet" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold ">{isEditMode ? 'Editar deuda' : 'Nueva deuda'}</h2>
-              <button onClick={resetAndClose} className="w-8 h-8 rounded-full  text-gray-600 dark:text-gray-300 flex items-center justify-center"><X size={16} /></button>
+              <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>{isEditMode ? 'Editar deuda' : 'Nueva deuda'}</h2>
+              <button onClick={resetAndClose} className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.07)', color: 'var(--text-secondary)' }}><X size={16} /></button>
             </div>
             <form onSubmit={submit} className="flex flex-col gap-4">
               <div>
@@ -194,10 +194,10 @@ export default function DeudaForm({ onCreated, editingDeuda, onUpdated, onClose 
               </div>
 
               {cuotaCalculada > 0 && (
-                <div className="bg-amber-50 dark:bg-amber-950 rounded-xl p-3 text-center">
-                  <p className="text-xs text-amber-600 font-medium">Cuota calculada por la app</p>
-                  <p className="text-xl font-bold text-amber-700 mt-0.5">{fmt(cuotaCalculada)}</p>
-                  <p className="text-xs text-amber-500 mt-0.5">Total estimado: {fmt(cuotaCalculada * parseInt(form.cuotas || '0'))}</p>
+                <div className="rounded-xl p-3 text-center" style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)' }}>
+                  <p className="text-xs font-medium" style={{ color: '#F59E0B' }}>Cuota calculada por la app</p>
+                  <p className="text-xl font-bold mt-0.5" style={{ color: '#FCD34D' }}>{fmt(cuotaCalculada)}</p>
+                  <p className="text-xs mt-0.5" style={{ color: 'rgba(245,158,11,0.7)' }}>Total estimado: {fmt(cuotaCalculada * parseInt(form.cuotas || '0'))}</p>
                 </div>
               )}
 
@@ -207,9 +207,9 @@ export default function DeudaForm({ onCreated, editingDeuda, onUpdated, onClose 
               </div>
 
               {diferenciaSignificativa && (
-                <div className="flex items-start gap-2 bg-orange-50 dark:bg-orange-950 border border-orange-200 dark:border-orange-800 rounded-xl p-3">
+                <div className="flex items-start gap-2 rounded-xl p-3" style={{ background: 'rgba(234,88,12,0.1)', border: '1px solid rgba(234,88,12,0.3)' }}>
                   <AlertCircle size={16} className="text-orange-600 flex-shrink-0 mt-0.5" />
-                  <p className="text-xs text-orange-700">
+                  <p className="text-xs" style={{ color: '#FB923C' }}>
                     Hay una diferencia de <strong>{fmt(Math.abs(diferencia))}</strong> entre lo que calculamos y lo que registraste.
                     Esto puede ser por seguros, cuota de manejo incluida en la cuota, u otros cargos del banco — es normal, solo es una referencia.
                   </p>
@@ -219,7 +219,7 @@ export default function DeudaForm({ onCreated, editingDeuda, onUpdated, onClose 
               <div>
                 <label className="label">Cuota de manejo mensual (opcional)</label>
                 <input className="input" type="number" placeholder="0 si no cobra" value={form.cuotaManejo} onChange={e => setForm(f => ({ ...f, cuotaManejo: e.target.value }))} />
-                <p className="text-xs text-gray-400 mt-1">Si tu tarjeta no cobra cuota de manejo, déjalo en 0 o vacío.</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>Si tu tarjeta no cobra cuota de manejo, déjalo en 0 o vacío.</p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

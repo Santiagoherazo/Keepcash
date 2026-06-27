@@ -75,13 +75,13 @@ export default function MetasList({ userId, initialMetas }: { userId: string; in
                   🎯
                 </div>
                 <div className="min-w-0">
-                  <p className="font-semibold text-gray-900 dark:text-gray-100 truncate">{m.nombre}</p>
-                  {m.descripcion && <p className="text-xs text-gray-400 truncate">{m.descripcion}</p>}
+                  <p className="font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{m.nombre}</p>
+                  {m.descripcion && <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>{m.descripcion}</p>}
                 </div>
               </div>
               <div className="flex items-center gap-1 flex-shrink-0">
                 <p className="text-sm font-bold mr-1" style={{ color: m.color }}>{pct}%</p>
-                <button onClick={() => setEditing(m)} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-700 dark:hover:text-gray-300 transition-colors" aria-label="Editar meta">
+                <button onClick={() => setEditing(m)} className="w-7 h-7 rounded-lg flex items-center justify-center hover:opacity-80 transition-colors" style={{ color: 'var(--text-muted)' }} aria-label="Editar meta">
                   <Pencil size={14} />
                 </button>
                 <button onClick={() => setDeleting(m)} className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors" style={{ color: 'var(--text-muted)' }} aria-label="Eliminar meta">
@@ -90,7 +90,7 @@ export default function MetasList({ userId, initialMetas }: { userId: string; in
               </div>
             </div>
 
-            <div className="flex justify-between text-xs text-gray-500 mb-1.5">
+            <div className="flex justify-between text-xs mb-1.5" style={{ color: 'var(--text-muted)' }}>
               <span>{fmt(m.monto_actual)}</span>
               <span>Meta: {fmt(m.monto_meta)}</span>
             </div>
@@ -98,23 +98,23 @@ export default function MetasList({ userId, initialMetas }: { userId: string; in
               <div className="progress-fill" style={{ width: `${pct}%`, background: m.color }} />
             </div>
 
-            <div className="grid grid-cols-3 gap-2 bg-gray-50 dark:bg-gray-800/50 rounded-xl p-3 mb-3">
+            <div className="grid grid-cols-3 gap-2 bg-transparent/50 rounded-xl p-3 mb-3">
               <div className="text-center">
                 <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Restante</p>
-                <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">{fmt(m.monto_meta - m.monto_actual)}</p>
+                <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>{fmt(m.monto_meta - m.monto_actual)}</p>
               </div>
-              <div className="text-center border-x border-gray-200 dark:border-gray-700">
+              <div className="text-center" style={{ borderLeft: '1px solid rgba(255,255,255,0.08)', borderRight: '1px solid rgba(255,255,255,0.08)' }}>
                 <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Aporte/mes</p>
-                <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">{fmt(m.aporte_mensual)}</p>
+                <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>{fmt(m.aporte_mensual)}</p>
               </div>
               <div className="text-center">
                 <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Plazo est.</p>
-                <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">{meses === 0 ? '¡Lista!' : meses ? `${meses}m` : '–'}</p>
+                <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>{meses === 0 ? '¡Lista!' : meses ? `${meses}m` : '–'}</p>
               </div>
             </div>
 
             {pct < 100 && <AporteBtn metaId={m.id} aporteMensual={m.aporte_mensual} onAporte={(monto) => handleAporte(m.id, monto)} />}
-            {pct >= 100 && <div className="text-center text-sm font-semibold text-green-700 py-2">🎉 ¡Meta alcanzada!</div>}
+            {pct >= 100 && <div className="text-center text-sm font-semibold py-2" style={{ color: 'var(--accent-emerald-light)' }}>🎉 ¡Meta alcanzada!</div>}
           </div>
         )
       })}

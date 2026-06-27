@@ -120,8 +120,8 @@ export default function MetaForm({ onCreated, editingMeta, onUpdated, onClose }:
         <div className="modal-overlay" onClick={resetAndClose}>
           <div className="modal-sheet" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold ">{isEditMode ? 'Editar meta' : 'Nueva meta'}</h2>
-              <button onClick={resetAndClose} className="w-8 h-8 rounded-full  text-gray-600 dark:text-gray-300 flex items-center justify-center"><X size={16} /></button>
+              <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>{isEditMode ? 'Editar meta' : 'Nueva meta'}</h2>
+              <button onClick={resetAndClose} className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.07)', color: 'var(--text-secondary)' }}><X size={16} /></button>
             </div>
             <form onSubmit={submit} className="flex flex-col gap-4">
               <div>
@@ -142,7 +142,7 @@ export default function MetaForm({ onCreated, editingMeta, onUpdated, onClose }:
                   <input className="input" type="number" placeholder="0" value={form.actual} onChange={e => setForm(f => ({ ...f, actual: e.target.value }))} disabled={isEditMode} />
                 </div>
               </div>
-              {isEditMode && <p className="text-xs text-gray-400 -mt-2">El acumulado se actualiza registrando aportes, no editando aquí.</p>}
+              {isEditMode && <p className="text-xs -mt-2" style={{ color: 'var(--text-muted)' }}>El acumulado se actualiza registrando aportes, no editando aquí.</p>}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="label">Ahorro mensual</label>
@@ -165,7 +165,7 @@ export default function MetaForm({ onCreated, editingMeta, onUpdated, onClose }:
                 <div className="flex gap-2 flex-wrap">
                   {COLORS.map(c => (
                     <button key={c} type="button" onClick={() => setForm(f => ({ ...f, color: c }))}
-                      className={`w-8 h-8 rounded-full transition-all ${form.color === c ? 'ring-2 ring-offset-2 ring-gray-400 scale-110' : ''}`}
+                      className={`w-8 h-8 rounded-full transition-all ${form.color === c ? 'scale-110'` style={{ boxShadow: `0 0 0 3px ${c}` }} : ''}`}
                       style={{ background: c }} />
                   ))}
                 </div>

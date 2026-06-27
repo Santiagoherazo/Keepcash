@@ -98,29 +98,29 @@ export default function EspaciosClient({ initialEspacios }: { initialEspacios: (
   return (
     <div className="flex flex-col gap-5">
       <div className="card p-5">
-        <p className="text-sm text-gray-400">Espacios compartidos</p>
-        <p className="text-xs text-gray-400 mt-1">Comparte gastos con tu pareja o gestiona las finanzas de tu familia.</p>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Espacios compartidos</p>
+        <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>Comparte gastos con tu pareja o gestiona las finanzas de tu familia.</p>
       </div>
 
       {espacios.length === 0 ? (
         <div className="card p-8 text-center">
-          <Users size={32} className="mx-auto text-gray-300 dark:text-gray-700 mb-3" />
-          <p className="text-gray-400 text-sm">Aún no perteneces a ningún espacio</p>
+          <Users size={32} className="mx-auto mb-3" style={{ color: 'var(--text-muted)' }} />
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Aún no perteneces a ningún espacio</p>
         </div>
       ) : (
         <div className="flex flex-col gap-2">
           {espacios.map(e => {
             const Icon = TIPO_ICONS[e.tipo]
             return (
-              <Link key={e.id} href={`/dashboard/espacios/${e.id}`} className="card p-4 flex items-center gap-3 hover:border-blue-300 dark:hover:border-blue-700 transition-colors">
-                <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950 flex items-center justify-center flex-shrink-0">
-                  <Icon size={18} className="text-purple-600 dark:text-purple-400" />
+              <Link key={e.id} href={`/dashboard/espacios/${e.id}`} className="card p-4 flex items-center gap-3 hover:border-blue-300 border-blue-700 transition-colors">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(124,58,237,0.15)' }}>
+                  <Icon size={18} style={{ color: '#A78BFA' }} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold  truncate">{e.nombre}</p>
-                  <p className="text-xs text-gray-400">{TIPO_LABELS[e.tipo]} · {ROL_LABELS[e.miRol]}</p>
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{TIPO_LABELS[e.tipo]} · {ROL_LABELS[e.miRol]}</p>
                 </div>
-                <ChevronRight size={18} className="text-gray-300 dark:text-gray-600 flex-shrink-0" />
+                <ChevronRight size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
               </Link>
             )
           })}
@@ -140,8 +140,8 @@ export default function EspaciosClient({ initialEspacios }: { initialEspacios: (
         <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <div className="modal-sheet" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold ">Nuevo espacio</h2>
-              <button onClick={() => setShowCreate(false)} className="w-8 h-8 rounded-full  text-gray-600 dark:text-gray-300 flex items-center justify-center"><X size={16} /></button>
+              <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Nuevo espacio</h2>
+              <button onClick={() => setShowCreate(false)} className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.07)', color: 'var(--text-secondary)' }}><X size={16} /></button>
             </div>
             <form onSubmit={crearEspacio} className="flex flex-col gap-4">
               <div>
@@ -155,7 +155,7 @@ export default function EspaciosClient({ initialEspacios }: { initialEspacios: (
                     const Icon = TIPO_ICONS[t]
                     return (
                       <button key={t} type="button" onClick={() => setTipo(t)}
-                        className={`flex-1 flex flex-col items-center gap-1 py-3 rounded-xl text-xs font-medium transition-all ${tipo === t ? 'bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 ring-2 ring-blue-200 dark:ring-blue-800' : 'bg-gray-50 dark: '}`}>
+                        className={`flex-1 flex flex-col items-center gap-1 py-3 rounded-xl text-xs font-medium transition-all ${tipo === t ? 'selected-type-btn' : 'bg-transparent'}`}>
                         <Icon size={18} />
                         {TIPO_LABELS[t]}
                       </button>
@@ -163,7 +163,7 @@ export default function EspaciosClient({ initialEspacios }: { initialEspacios: (
                   })}
                 </div>
               </div>
-              <p className="text-xs text-gray-400">Quedarás como administrador. Podrás invitar a otras personas después.</p>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Quedarás como administrador. Podrás invitar a otras personas después.</p>
               <button type="submit" className="btn-primary w-full" disabled={loading}>
                 {loading ? 'Creando...' : 'Crear espacio'}
               </button>
@@ -176,8 +176,8 @@ export default function EspaciosClient({ initialEspacios }: { initialEspacios: (
         <div className="modal-overlay" onClick={() => setShowJoin(false)}>
           <div className="modal-sheet" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold ">Unirme a un espacio</h2>
-              <button onClick={() => setShowJoin(false)} className="w-8 h-8 rounded-full  text-gray-600 dark:text-gray-300 flex items-center justify-center"><X size={16} /></button>
+              <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Unirme a un espacio</h2>
+              <button onClick={() => setShowJoin(false)} className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.07)', color: 'var(--text-secondary)' }}><X size={16} /></button>
             </div>
             <form onSubmit={unirseConCodigo} className="flex flex-col gap-4">
               <div>

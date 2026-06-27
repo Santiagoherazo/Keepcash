@@ -123,7 +123,7 @@ export default function DeudasList({ userId, initialDeudas }: { userId: string; 
             )}
 
             {tieneCuotaManejo && (
-              <p className="text-xs text-gray-500 mb-3">
+              <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
                 + Cuota de manejo: <strong>{fmt(d.cuota_manejo!)}</strong>/mes
               </p>
             )}
@@ -135,7 +135,7 @@ export default function DeudasList({ userId, initialDeudas }: { userId: string; 
 
       {deudas.length === 0 && (
         <div className="card p-8 text-center">
-          <p className="text-gray-400 text-sm">No tienes deudas registradas</p>
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No tienes deudas registradas</p>
         </div>
       )}
 

@@ -175,13 +175,13 @@ export default function PresupuestosClient({ userId, initialPresupuestos, catego
         <div className="flex items-end justify-between mt-1">
           <div>
             <p className="text-xs  mb-0.5">Gastado del presupuesto</p>
-            <p className={`text-2xl font-bold ${totalGastado > totalPresupuestado ? 'text-red-600 dark:text-red-400' : ''}`}>
+            <p className="text-2xl font-bold" style={{ color: totalGastado > totalPresupuestado ? '#FDA4AF' : 'var(--text-primary)' }}>
               {fmt(totalGastado)} <span className="text-base font-normal ">/ {fmt(totalPresupuestado)}</span>
             </p>
           </div>
         </div>
         {enRiesgo > 0 && (
-          <div className="flex items-center gap-1.5 mt-3 text-amber-700 dark:text-amber-400 text-xs font-medium bg-amber-50 dark:bg-amber-950 rounded-lg px-3 py-2">
+          <div className="flex items-center gap-1.5 mt-3 text-xs font-medium rounded-lg px-3 py-2" style={{ color: '#FCD34D', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.2)' }}>
             <AlertTriangle size={14} />
             {enRiesgo} presupuesto{enRiesgo > 1 ? 's' : ''} cerca o por encima del límite
           </div>
@@ -214,10 +214,10 @@ export default function PresupuestosClient({ userId, initialPresupuestos, catego
                     </div>
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0">
-                    <button onClick={() => abrirEditar(p)} className="w-7 h-7 rounded-lg flex items-center justify-center  hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                    <button onClick={() => abrirEditar(p)} className="w-7 h-7 rounded-lg flex items-center justify-center  hover:opacity-80 transition-colors">
                       <Pencil size={14} />
                     </button>
-                    <button onClick={() => setDeleting(p)} className="w-7 h-7 rounded-lg flex items-center justify-center  hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400 transition-colors">
+                    <button onClick={() => setDeleting(p)} className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors hover:opacity-80" style={{ color: '#F43F5E' }}>
                       <Trash2 size={14} />
                     </button>
                   </div>
@@ -246,8 +246,8 @@ export default function PresupuestosClient({ userId, initialPresupuestos, catego
         <div className="modal-overlay" onClick={cerrarForm}>
           <div className="modal-sheet" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold ">{editing ? 'Editar presupuesto' : 'Nuevo presupuesto'}</h2>
-              <button onClick={cerrarForm} className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600  flex items-center justify-center"><X size={16} /></button>
+              <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>{editing ? 'Editar presupuesto' : 'Nuevo presupuesto'}</h2>
+              <button onClick={cerrarForm} className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.07)', color: 'var(--text-secondary)' }}><X size={16} /></button>
             </div>
             <form onSubmit={submit} className="flex flex-col gap-4">
               <div>
@@ -265,11 +265,11 @@ export default function PresupuestosClient({ userId, initialPresupuestos, catego
                 <label className="label">Tipo</label>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => setForm(f => ({ ...f, tipo: 'fijo' }))}
-                    className={`flex-1 py-2.5 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-1.5 ${form.tipo === 'fijo' ? 'bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 ring-2 ring-blue-200 dark:ring-blue-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 dark:'}`}>
+                    className={`flex-1 py-2.5 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-1.5 ${form.tipo === 'fijo' ? 'selected-type-btn' : 'bg-transparent'}`}>
                     <Lock size={12} /> Fijo
                   </button>
                   <button type="button" onClick={() => setForm(f => ({ ...f, tipo: 'variable' }))}
-                    className={`flex-1 py-2.5 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-1.5 ${form.tipo === 'variable' ? 'bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 ring-2 ring-blue-200 dark:ring-blue-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 dark:'}`}>
+                    className={`flex-1 py-2.5 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-1.5 ${form.tipo === 'variable' ? 'selected-type-btn' : 'bg-transparent'}`}>
                     <RefreshCw size={12} /> Variable
                   </button>
                 </div>

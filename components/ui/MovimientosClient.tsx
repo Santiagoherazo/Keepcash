@@ -48,14 +48,14 @@ export default function MovimientosClient({ userId, initialTxs, offset, tipoFilt
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
         <div className="flex gap-2 items-center">
-          <a href={`/dashboard/movimientos?mes=${offset + 1}&tipo=${tipoFilter}`} className="w-8 h-8 rounded-lg border flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-700">‹</a>
+          <a href={`/dashboard/movimientos?mes=${offset + 1}&tipo=${tipoFilter}`} className="w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:opacity-80" style={{ border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-secondary)' }}>‹</a>
           <p className="text-sm font-semibold capitalize min-w-32 text-center">{mesLabel}</p>
-          {offset > 0 && <a href={`/dashboard/movimientos?mes=${offset - 1}&tipo=${tipoFilter}`} className="w-8 h-8 rounded-lg border flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-700">›</a>}
+          {offset > 0 && <a href={`/dashboard/movimientos?mes=${offset - 1}&tipo=${tipoFilter}`} className="w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:opacity-80" style={{ border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-secondary)' }}>›</a>}
         </div>
         <div className="flex gap-1">
           {(['todos', 'ingreso', 'egreso'] as const).map(t => (
             <a key={t} href={`/dashboard/movimientos?mes=${offset}&tipo=${t}`}
-              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${tipoFilter === t ? 'bg-blue-600 text-white' : 'border'}`}>
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${tipoFilter === t ? 'bg-blue-600 text-white' : 'border-btn'}`}>
               {t === 'todos' ? 'Todos' : t === 'ingreso' ? 'Ingresos' : 'Egresos'}
             </a>
           ))}
@@ -65,11 +65,11 @@ export default function MovimientosClient({ userId, initialTxs, offset, tipoFilt
       <div className="grid grid-cols-2 gap-3">
         <div className="metric-card">
           <span className="metric-label">Ingresos</span>
-          <span className="metric-value text-green-700">{fmt(ingresos)}</span>
+          <span className="metric-value" style={{ color: 'var(--accent-emerald-light)' }}>{fmt(ingresos)}</span>
         </div>
         <div className="metric-card">
           <span className="metric-label">Egresos</span>
-          <span className="metric-value text-red-600">{fmt(egresos)}</span>
+          <span className="metric-value" style={{ color: '#FDA4AF' }}>{fmt(egresos)}</span>
         </div>
       </div>
 
@@ -82,7 +82,7 @@ export default function MovimientosClient({ userId, initialTxs, offset, tipoFilt
 
       {lista.length === 0 && (
         <div className="card p-8 text-center">
-          <p className="text-gray-400 text-sm">No hay movimientos en {mesLabel}</p>
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No hay movimientos en {mesLabel}</p>
         </div>
       )}
 
