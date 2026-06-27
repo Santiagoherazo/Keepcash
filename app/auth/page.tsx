@@ -5,8 +5,10 @@ import { useRouter } from 'next/navigation'
 import { Sparkles, Eye, EyeOff, Smartphone, Download } from 'lucide-react'
 
 // URL fija del APK — siempre apunta al release "latest" de GitHub
+// URL pública del APK en Supabase Storage (bucket: apk, archivo: keepcash.apk)
+// El workflow de GitHub Actions sube el APK aquí en cada push a main
 const APK_URL =
-  'https://github.com/Santiagoherazo/Keepcash/releases/latest/download/keepcash.apk'
+  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/apk/keepcash.apk`
 
 export default function AuthPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
