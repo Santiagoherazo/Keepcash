@@ -1,5 +1,12 @@
 # 💰 KeepCash
 
+![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%C2%B7%20RLS-3ecf8e?logo=supabase&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-OCR-4285f4?logo=googlegemini&logoColor=white)
+![Capacitor](https://img.shields.io/badge/Capacitor-6-119eff?logo=capacitor&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 Asistente financiero personal con **Next.js 14 + Supabase**. Multi-usuario, mobile-first, modo oscuro, espacios compartidos para parejas/familias, presupuestos mensuales y apps nativas para **Android e iOS**.
 
 ---
